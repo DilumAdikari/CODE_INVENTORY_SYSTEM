@@ -163,8 +163,6 @@ const GoodsIssueWindow = () => {
   }, [id]);
 
   // Total on-hand stock of a material (colour + size) in the selected warehouse.
-  // Stock is stored per unit price, so the matching rows are summed.
-  // Colourless / sizeless rows match only stock stored with null colour / size.
   const getAvailableStock = (materialId, colorId, sizeId) => {
     if (!materialId || !selectedWarehouse) return 0;
 
@@ -196,7 +194,6 @@ const GoodsIssueWindow = () => {
   };
 
   // Updates the issue quantity of one row.
-  // Cannot exceed the allocated quantity or the available stock.
   const handleIssueQtyChange = (index, value) => {
     const numValue = Number(value) || 0;
     const item = editableItems[index];
@@ -256,7 +253,6 @@ const GoodsIssueWindow = () => {
   };
 
   // Checks every row against the allocated qty and the available stock.
-  // Returns an error message, or null when all rows are valid.
   const validateItems = () => {
     for (const item of editableItems) {
       const available = getAvailableStock(item.materialId, item.colorId, item.sizeId);
@@ -315,6 +311,149 @@ const GoodsIssueWindow = () => {
     }
   };
 
+  // Opens a clean standalone print window so multi-page tables never clip
+  const handlePrint = () => {
+    const sheetEl = document.querySelector('.printable-sheet');
+    if (!sheetEl) {
+      window.print();
+      return;
+    }
+
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+
+    const clone = sheetEl.cloneNode(true);
+    clone.querySelectorAll('.no-print').forEach((el) => el.remove());
+
+    printWin.document.open();
+    printWin.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Good Issue Note - ${issueData.issueNo || ''}</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 10mm;
+            }
+            * {
+              box-sizing: border-box;
+            }
+            body {
+              font-family: Arial, Helvetica, sans-serif;
+              color: #0f172a;
+              margin: 0;
+              padding: 0;
+              background: #ffffff;
+            }
+            .flex { display: flex; }
+            .justify-between { justify-content: space-between; }
+            .items-start { align-items: flex-start; }
+            .items-center { align-items: center; }
+            .grid { display: grid; }
+            .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .col-span-2 { grid-column: span 2 / span 2; }
+            .gap-4 { gap: 10px 16px; }
+            .space-y-6 > * + * { margin-top: 16px; }
+            .space-y-1 > * + * { margin-top: 4px; }
+            .p-4 { padding: 12px; }
+            .pt-2 { padding-top: 8px; }
+            .pt-8 { padding-top: 24px; }
+            .pb-4 { padding-bottom: 12px; }
+            .border-b-2 { border-bottom: 2px solid #0f172a; }
+            .border-t { border-top: 1px solid #cbd5e1; }
+            .rounded-lg { border-radius: 6px; }
+            .bg-slate-50 { background-color: #f8fafc; }
+            .text-right { text-align: right; }
+            .text-center { text-align: center; }
+            .text-xs { font-size: 9pt; }
+            .text-sm { font-size: 10pt; }
+            .text-2xl { font-size: 16pt; }
+            .font-medium { font-weight: 500; }
+            .font-semibold { font-weight: 600; }
+            .font-bold { font-weight: 700; }
+            .font-black { font-weight: 900; }
+            .uppercase { text-transform: uppercase; }
+            .tracking-wider { letter-spacing: 0.04em; }
+            .text-slate-500 { color: #64748b; }
+            .text-slate-700 { color: #334155; }
+            .text-slate-900 { color: #0f172a; }
+            .text-emerald-900 { color: #064e3b; }
+            .font-mono { font-family: monospace; }
+            .inline-block { display: inline-block; }
+
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 12px;
+            }
+            thead {
+              display: table-header-group;
+            }
+            tfoot {
+              display: table-footer-group;
+            }
+            tr {
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+            th, td {
+              border: 1px solid #94a3b8;
+              padding: 6px 8px;
+              font-size: 9.5pt;
+            }
+            th {
+              background-color: #f1f5f9;
+              color: #000000;
+              text-transform: uppercase;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            tfoot td {
+              background-color: #f1f5f9;
+              font-weight: 700;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .print-signatures {
+              display: flex !important;
+              justify-content: space-between;
+              margin-top: 60px;
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+            .print-signatures > div {
+              width: 23%;
+              text-align: center;
+            }
+            .print-signatures p {
+              border-top: 1px solid #000000;
+              padding-top: 4px;
+              font-size: 9pt;
+              font-weight: 600;
+              margin: 0;
+            }
+          </style>
+        </head>
+        <body>
+          ${clone.outerHTML}
+          <script>
+            window.onload = function () {
+              setTimeout(function () {
+                window.print();
+                window.close();
+              }, 200);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
   if (loading) return (
     <div className="p-12 text-sm text-slate-500 flex items-center justify-center gap-2">
       <Loader2 className="animate-spin text-emerald-800" size={20} /> Loading Goods Issue Sheet...
@@ -343,64 +482,7 @@ const GoodsIssueWindow = () => {
   return (
     <div className="w-full space-y-6 text-sm font-normal text-slate-700">
 
-      {/* A4 print styles (borders and headers/footers removed) */}
       <style>{`
-        @media print {
-          body > *:not(#root) {
-            display: none !important;
-          }
-          #root > *:not(div) {
-            display: none !important;
-          }
-          body * {
-            visibility: hidden;
-          }
-          .printable-sheet, .printable-sheet * {
-            visibility: visible;
-          }
-          .printable-sheet {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: 100vw !important;
-            height: 100vh !important;
-            margin: 0 !important;
-            padding: 10mm !important;
-            background: white !important;
-            border: none !important;
-            box-shadow: none !important;
-            border-radius: 0 !important;
-            z-index: 99999;
-          }
-          @page {
-            size: A4 portrait;
-            margin: 0mm;
-          }
-          .no-print {
-            display: none !important;
-          }
-          table {
-            width: 100% !important;
-            border-collapse: collapse !important;
-            margin-top: 15px;
-          }
-          th, td {
-            border: 1px solid #94a3b8 !important;
-            padding: 8px 10px !important;
-            font-size: 10pt !important;
-          }
-          th {
-            background-color: #f1f5f9 !important;
-            color: black !important;
-            text-transform: uppercase;
-          }
-          .print-signatures {
-            display: flex !important;
-            justify-content: space-between;
-            margin-top: 90px;
-            page-break-inside: avoid;
-          }
-        }
         .print-signatures {
           display: none;
         }
@@ -591,7 +673,7 @@ const GoodsIssueWindow = () => {
               </div>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrint}
                 className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 shadow-sm"
               >
                 <Printer size={14} /> Print Goods Issue
