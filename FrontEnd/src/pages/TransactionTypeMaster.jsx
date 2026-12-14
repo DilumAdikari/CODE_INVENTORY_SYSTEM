@@ -105,6 +105,7 @@ const TransactionTypeMaster = () => {
 
     try {
       setSubmitting(true);
+<<<<<<< HEAD
       if (editingId) {
         await axios.put(`${API_URL}/transaction-types/${editingId}`, payload);
         alert('Transaction Type updated successfully!');
@@ -113,6 +114,32 @@ const TransactionTypeMaster = () => {
         alert('Transaction Type Registered Successfully!');
       }
       resetForm();
+=======
+      await axios.post(`${API_URL}/transaction-types`, {
+        code: form.typeCode,
+        typeName: form.typeName,
+        description: form.description,
+        sourceType: form.sourceType,
+        requiresPO: form.requiresPO,
+        requiresSupplier: form.requiresSupplier,
+        requiresIssuing: form.requiresIssuing, 
+        requiresQC: form.requiresQC,
+        allowsPartialReceipt: form.allowsPartialReceipt
+      });
+
+      alert('Transaction Type Registered Successfully!');
+      setForm({ 
+        typeCode: '', 
+        typeName: '', 
+        description: '',
+        sourceType: 'with_po',
+        requiresPO: true,
+        requiresSupplier: true,
+        requiresIssuing: false,
+        requiresQC: false,
+        allowsPartialReceipt: true
+      });
+>>>>>>> e09c736 (fixed gi print view)
       fetchTypes();
     } catch (err) {
       alert(err.response?.data?.message || 'Error saving transaction type');
